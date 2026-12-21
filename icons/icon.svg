@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="coin" cx="0.42" cy="0.38" r="0.7"><stop offset="0" stop-color="#f6d77a"/><stop offset="0.7" stop-color="#e0ad3c"/><stop offset="1" stop-color="#b9842a"/></radialGradient>
+<linearGradient id="crown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc06a"/><stop offset="1" stop-color="#2f7a43"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24485a"/><stop offset="1" stop-color="#16303d"/></linearGradient>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="256" cy="226" r="150" fill="url(#coin)"/>
+<circle cx="256" cy="226" r="150" fill="none" stroke="#8f6420" stroke-width="10"/>
+<circle cx="256" cy="226" r="126" fill="none" stroke="#c99434" stroke-width="5" stroke-dasharray="4 10"/>
+<path d="M150 372 H362" stroke="#9cc3a6" stroke-width="8" stroke-linecap="round"/>
+<path d="M256 372 C250 392 230 402 204 410 M256 372 C262 392 282 402 308 410 M256 372 V420 M250 386 C236 398 222 420 214 432 M262 386 C276 398 290 420 298 432" stroke="#c9a36e" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.85"/>
+<path d="M240 372 L244 262 H268 L272 372 Z" fill="#7a5233"/>
+<path d="M252 300 L222 268 M260 288 L292 258" stroke="#7a5233" stroke-width="11" stroke-linecap="round"/>
+<circle cx="256" cy="196" r="84" fill="url(#crown)"/>
+<circle cx="196" cy="240" r="58" fill="url(#crown)"/>
+<circle cx="316" cy="240" r="58" fill="url(#crown)"/>
+<circle cx="256" cy="252" r="54" fill="#3a8a4c"/>
+<path d="M226 168 C236 150 256 142 276 146" stroke="#b9e2a3" stroke-width="9" fill="none" stroke-linecap="round" opacity="0.8"/>
+</svg>
