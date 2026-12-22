@@ -15,7 +15,7 @@ function boot(storage = {}) {
   w.scrollTo = () => {};
   const s = w.localStorage.getItem('carboncredit-language');
   w.document.getElementById('langpick').hidden = ['en', 'zh', 'ms'].includes(s);
-  for (const f of ['strings.js', 'art.js', 'app.js']) { const el = w.document.createElement('script'); el.textContent = fs.readFileSync(path.join(root, f), 'utf8'); w.document.body.append(el); }
+  for (const f of ['strings.js', 'art.js', 'register.js', 'app.js']) { const el = w.document.createElement('script'); el.textContent = fs.readFileSync(path.join(root, f), 'utf8'); w.document.body.append(el); }
   return w;
 }
 const D = boot().CC;
@@ -107,5 +107,64 @@ $('#shareClose').click(); assert.equal($('#shareDlg').hidden, true);
 const w3 = boot({'carboncredit-language': 'zh', 'carboncredit-inputs': saved});
 assert.equal(w3.document.getElementById('langpick').hidden, true);
 assert.equal(w3.carbonCredit.calculate().state, 'ok');
+
+// ---------- Tree register (VM0047 census route) ----------
+{
+  const w4 = boot({'carboncredit-language': 'en'});
+  const $ = s => w4.document.querySelector(s), $$ = s => [...w4.document.querySelectorAll(s)];
+  const R = w4.CCRegister;
+  let pos = {latitude: 3.5000, longitude: 102.4000, accuracy: 4};
+  Object.defineProperty(w4.navigator, 'geolocation', {value: {getCurrentPosition: ok => ok({coords: pos})}, configurable: true});
+  w4.confirm = () => true;
+  $('#tab-register').click(); assert.equal($('#panel-register').hidden, false);
+  assert.deepEqual($$('[data-t]').filter(e => !e.textContent.trim() && !e.closest('[hidden]')).map(e => e.dataset.t), []);
+  assert.match($('#eligResult').textContent, /Answer all six/);
+  for (const q of ['q1', 'q2', 'q3', 'q4', 'q5', 'q6']) $(`[data-q="${q}"][data-v="a"]`).click();
+  assert.match($('#eligResult').textContent, /looks like a fit/);
+  $('[data-q="q3"][data-v="b"]').click();
+  assert.match($('#eligResult').textContent, /about 20 planted trees per acre/);
+  $('[data-q="q3"][data-v="a"]').click();
+  $('#addTree').click(); assert.equal($('#regErrs').hidden, false); assert.equal($$('#regErrs li').length, 3);
+  const yr = String(new Date().getFullYear() - 3);
+  for (let i = 0; i < 4; i++) {
+    $('[data-rtype="durian"]').click();
+    const y = $('#regYear'); y.value = yr; y.dispatchEvent(new w4.Event('input', {bubbles: true}));
+    pos = {latitude: 3.5 + i * 0.0002, longitude: 102.4, accuracy: 4};
+    $('#gpsBtn').click(); assert.match($('#gpsStatus').textContent, /Position saved/);
+    $('#addTree').click();
+  }
+  assert.equal(R.data.trees.length, 4); assert.equal(R.data.trees[3].no, 'T-004');
+  assert.match($('#regMap').innerHTML, /<svg/);
+  assert.match($('#regResult').textContent, /finished check/);
+  $('#startCheck').click();
+  const mark = (no, st, g) => { const t = R.data.trees.find(x => x.no === no); $(`.check-row[data-tree="${t.id}"] [data-status="${st}"]`).click(); if (g) { const i = $(`.check-row[data-tree="${t.id}"] [data-f="g"]`); i.value = g; i.dispatchEvent(new w4.Event('input', {bubbles: true})); } };
+  mark('T-001', 'alive', '40'); mark('T-002', 'alive', '50'); mark('T-003', 'alive', '45'); mark('T-004', 'alive', '42');
+  assert.match($('#regResult').textContent, /starting point/);
+  R.data.checks[0].date = `${new Date().getFullYear() - 2}-01-15`;
+  w4.carbonCredit.render();
+  assert.equal($('#startCheck').hidden, false);
+  $('#startCheck').click();
+  mark('T-001', 'alive', '90'); mark('T-002', 'alive', '100'); mark('T-003', 'dead'); mark('T-004', 'alive', '95');
+  const s = R.summary(R.data.checks[1]);
+  assert.equal(s.N, 4); assert.equal(s.dead, 1); assert.ok(Math.abs(s.M - 0.25) < 1e-12); assert.equal(s.measured, 3); assert.ok(s.complete);
+  const co2 = g => w4.carbonCredit.treeCalc(0.49, g / Math.PI, null).co2 / 1000;
+  const v = [90, 100, 95].map(co2), mean = v.reduce((a, b) => a + b) / 3;
+  assert.ok(Math.abs(s.mean - mean) < 1e-12);
+  assert.ok(Math.abs(s.stock - 4 * 0.75 * mean) < 1e-12);
+  const sd = Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / 2), half = 2.920 * sd / Math.sqrt(3) / mean;
+  assert.ok(Math.abs(s.unc - Math.min(1, Math.max(0, half - 0.1))) < 1e-12);
+  const s0 = R.summary(R.data.checks[0]), delta = s.stock - s0.stock, expect = delta * (1 - s.unc) * 0.88;
+  assert.match($('#regResult').textContent, /At most about/);
+  assert.ok($('#regResult').textContent.includes(expect.toFixed(2)), 'shows ' + expect.toFixed(2) + ' in: ' + $('#regResult').textContent);
+  assert.ok(Math.abs(R.t90(1e6) - 1.645) < 1e-4); assert.ok(Math.abs(R.t90(120) - 1.658) < 1e-9); assert.equal(R.t90(10), 1.812); assert.ok(Math.abs(R.t90(35) - 1.6905) < 1e-9);
+  for (const l of ['ms', 'zh']) { $('#langBtn').click(); $(`#langpick [data-lang="${l}"]`).click(); assert.deepEqual($$('#panel-register [data-t]').filter(e => !e.textContent.trim() && !e.closest('[hidden]')).map(e => e.dataset.t), []); }
+  assert.match($('#regResult').textContent, /最多约/);
+  const saved = JSON.parse(w4.localStorage.getItem('carboncredit-register-v1')); assert.equal(saved.trees.length, 4);
+  $(`[data-deltree="${R.data.trees[0].id}"]`).click(); assert.equal(R.data.trees.length, 3);
+  assert.ok(R.data.checks.every(c => !Object.keys(c.entries).includes(saved.trees[0].id)));
+  for (let i = 0; i < 101; i++) R.data.trees.push({id: 'x' + i, no: 'X' + i, type: 'rubber', year: 2020, lat: 3.6 + i * 1e-4, lon: 102.5, acc: 3});
+  w4.carbonCredit.render(); assert.match($('#censusNote').textContent, /100/);
+  console.log('register checks passed; example upper estimate', expect.toFixed(3), 't CO2e');
+}
 assert.deepEqual(errors, []);
 console.log('all checks passed; durian 30 cm x 15 m:', r.co2.toFixed(0), 'kg CO2');

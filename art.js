@@ -116,5 +116,25 @@ A.height = (tx) => svg('0 0 340 246',
   <path d="M40 214H262" stroke="#1f3d4a" stroke-width="3"/><path d="M48 208l-8 6 8 6M254 208l8 6-8 6" fill="none" stroke="#1f3d4a" stroke-width="3"/>
   <text x="151" y="240" text-anchor="middle" font-size="17" font-weight="800" fill="#1f3d4a" ${T}>${esc(tx('artDist'))}</text>`, 'how-svg');
 
+/* Census route: scattered trees among crops fit, a dense orchard does not. */
+A.density = (tx) => svg('0 0 340 150',
+ `<rect x="6" y="10" width="150" height="104" rx="10" fill="#eef3e6" stroke="#4f9a58" stroke-width="3"/>
+  ${[30,52,74,96,118,140].map(x => `<path d="M${x - 8} ${30} v76" stroke="#b9cf8f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 7"/>`).join('')}
+  ${tree(44, 66, 0.5)}${tree(118, 98, 0.5)}
+  <rect x="184" y="10" width="150" height="104" rx="10" fill="#f7ece4" stroke="#b2442c" stroke-width="3"/>
+  ${[[206,52],[236,52],[266,52],[296,52],[322,52],[206,98],[236,98],[266,98],[296,98],[322,98]].map(([x, y]) => tree(x, y, 0.42)).join('')}
+  <text x="81" y="138" text-anchor="middle" font-size="15" font-weight="800" fill="#1f5a32" ${T}>✓ ${esc(tx('artFits'))}</text>
+  <text x="259" y="138" text-anchor="middle" font-size="15" font-weight="800" fill="#8f2a1b" ${T}>✗ ${esc(tx('artDense'))}</text>`);
+
+/* A registered tree: number tag and GPS pin. */
+A.tag = (tx) => svg('0 0 300 150',
+ `<path d="M20 136h150" stroke="#9fb5ad" stroke-width="4" stroke-linecap="round"/>${tree(88, 136, 1.3)}
+  <path d="M95 104 l26 4" stroke="#6b4710" stroke-width="2"/><rect x="118" y="96" width="62" height="28" rx="5" fill="#fff" stroke="#6b4710" stroke-width="2.5"/>
+  <text x="149" y="115" text-anchor="middle" font-size="15" font-weight="800" fill="#17252b" ${T}>T-001</text>
+  <text x="149" y="142" text-anchor="middle" font-size="13" font-weight="700" fill="#6b4710" ${T}>${esc(tx('artTagged'))}</text>
+  <path d="M236 96c-[REDACTED-PAN] 30-20 30-48z" fill="#c2412d"/><circle cx="236" cy="34" r="8" fill="#fff"/>
+  <ellipse cx="236" cy="132" rx="26" ry="6" fill="none" stroke="#c2412d" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="236" y="122" text-anchor="middle" font-size="14" font-weight="800" fill="#17252b" ${T}>GPS</text>`);
+
 window.CCArt = A;
 })();

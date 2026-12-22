@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const LANG_KEY = 'carboncredit-language', SIZE_KEY = 'carboncredit-textsize', TAB_KEY = 'carboncredit-tab', INPUT_KEY = 'carboncredit-inputs';
 const APP_URL = 'https://stanleywoosweeleong.github.io/CarbonCredit/';
 const LABELS = {zh:'中文', en:'EN', ms:'BM'};
-const TABS = ['basics', 'calc', 'sources'];
+const TABS = ['basics', 'calc', 'register', 'sources'];
 
 /* Science constants (see Sources). */
 const ROOT_RATIO = 0.325;   // IPCC 2019 Refinement Table 4.4: tropical rainforest, Asia, planted, AGB ≤ 125 t/ha
@@ -48,6 +48,13 @@ let inputs = {type: null, meas: 'girth', size: '', density: '', height: '', age:
 try { const p = JSON.parse(localStorage.getItem(INPUT_KEY) || 'null'); if (p && typeof p === 'object') { for (const k of Object.keys(inputs)) if (typeof p[k] === 'string') inputs[k] = p[k]; if (!D.trees.some(t => t.id === inputs.type)) inputs.type = null; if (!['girth','diam'].includes(inputs.meas)) inputs.meas = 'girth'; } } catch {}
 const saveInputs = () => { try { localStorage.setItem(INPUT_KEY, JSON.stringify(inputs)); } catch {} };
 
+/* One tree: wood density (g/cm³), diameter at 1.3 m (cm), height (m) or null. Masses in kg. */
+function treeCalc(wd, d, h) {
+ const agb = h != null ? agbWithHeight(wd, d, h) : agbNoHeight(wd, d);
+ const bgb = agb * ROOT_RATIO, total = agb + bgb, carbon = total * CARBON_FRACTION, co2 = carbon * CO2_PER_C;
+ return {agb, bgb, total, carbon, co2};
+}
+
 function calculate() {
  const errs = [], warns = [];
  const tree = D.trees.find(t => t.id === inputs.type);
@@ -81,8 +88,7 @@ function calculate() {
  if (d < 5) warns.push(tx('tooSmall'));
  if (d > 212) warns.push(tx('tooBig'));
  const useH = h != null;
- const agb = useH ? agbWithHeight(wd, d, h) : agbNoHeight(wd, d);
- const bgb = agb * ROOT_RATIO, total = agb + bgb, carbon = total * CARBON_FRACTION, co2 = carbon * CO2_PER_C;
+ const {agb, bgb, total, carbon, co2} = treeCalc(wd, d, useH ? h : null);
  const n = count == null ? 1 : count;
  return {state: 'ok', warns, tree, wd, d, useH, agb, bgb, total, carbon, co2, n, area, age};
 }
@@ -197,7 +203,7 @@ window.addEventListener('popstate', () => showTab(tabFrom(location.hash) || 'bas
 window.addEventListener('hashchange', () => { const t = tabFrom(location.hash); if (t && t !== currentTab) showTab(t); });
 
 /* ---------- language: full-screen picker on first launch and from the header button ---------- */
-function render() { applyText(); renderBasics(); renderTreeChoices(); renderMeasure(); fillFields(); renderResult(); renderSources(); }
+function render() { applyText(); renderBasics(); renderTreeChoices(); renderMeasure(); fillFields(); renderResult(); renderSources(); if (window.CCRegister) window.CCRegister.render(); }
 const langpick = $('#langpick');
 const behind = () => document.querySelectorAll('body>header,body>nav,body>main,body>footer');
 function showPicker(on) {
@@ -264,6 +270,7 @@ window.addEventListener('appinstalled', () => { $('#install').hidden = true; });
 /* ---------- start ---------- */
 let savedTab = null; try { savedTab = localStorage.getItem(TAB_KEY); } catch {}
 const startTab = tabFrom(location.hash) || tabFrom(savedTab) || 'basics';
+if (window.CCRegister) window.CCRegister.init({tx, fill, pick, esc, nf, parseNum, massText, toast, treeCalc});
 render();
 showTab(startTab);
 if (!langpick.hidden) showPicker(true);
@@ -278,5 +285,5 @@ if ('serviceWorker' in navigator) {
   b.addEventListener('click', () => location.reload()); document.body.append(b);
  });
 }
-window.carbonCredit = {render, showTab, calculate, get lang() { return lang; }, get inputs() { return inputs; }};
+window.carbonCredit = {render, showTab, calculate, treeCalc, get lang() { return lang; }, get inputs() { return inputs; }};
 })();

@@ -8,6 +8,7 @@ Live: https://stanleywoosweeleong.github.io/CarbonCredit/
 
 - **Basics**: 1 credit = 1 tCO₂e; what the e means; a tree is not a credit; the two steps (carbon stored, then × 44/12) with the 0.5 t C → 1.8335 t CO₂ example; why stored CO₂ is not tradable credits (Verra buffer of at least 12%); the 8 steps from trees to credits; the data a professional calculation needs and how the app handles each.
 - **Tree carbon**: all inputs together at the top (tree type with its wood density, girth or diameter at 1.3 m, optional height, age, number of trees, acres). Shows CO₂ per tree, per block and per acre, average per year, and each step of the calculation. Drawn how-to for girth (1.3 m, above buttresses) and height (stick method). Loud messages for unreadable numbers, missing inputs and diameters outside 5–212 cm.
+- **Tree register** (Verra VM0047 census route, in our own words): six tap-button eligibility questions with a fits / doesn't fit verdict and reasons; GPS register of every planted tree (number for a tag, type, year planted, position and accuracy, dot map with the 10 m ring); a yearly check (alive / dead / can't find for every tree, girth and optional height for live trees; every tree measured up to 100 trees, random order above that); an estimate following VM0047 Eq. 24, 25, 29 and 33: N × (1 − M) × mean CO₂ per measured tree, growth since the first check, uncertainty deduction (90% half-width minus 10%, no credits above 100%), then the 12% minimum buffer, labelled as an upper estimate. Backup JSON, CSV export, restore. Stored only on the phone (`carboncredit-register-v1`).
 - **Sources**: 12 references with what each is used for, and the wood density table.
 
 ## Calculation
@@ -30,7 +31,7 @@ Live: https://stanleywoosweeleong.github.io/CarbonCredit/
 
 ## Files
 
-`index.html`, `strings.js` (all text, tree list, references), `art.js` (drawings), `app.js`, `style.css`, `sw.js`, `manifest.webmanifest`, `icons/`, `og-image.png`.
+`index.html`, `strings.js` (all text, tree list, references), `art.js` (drawings), `register.js` (tree register tab and its text), `app.js`, `style.css`, `sw.js`, `manifest.webmanifest`, `icons/`, `og-image.png`.
 
 ## Check
 
