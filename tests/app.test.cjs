@@ -124,7 +124,7 @@ assert.equal(w3.carbonCredit.calculate().state, 'ok');
   $('[data-q="q3"][data-v="b"]').click();
   assert.match($('#eligResult').textContent, /about 20 planted trees per acre/);
   $('[data-q="q3"][data-v="a"]').click();
-  $('#addTree').click(); assert.equal($('#regErrs').hidden, false); assert.equal($$('#regErrs li').length, 3);
+  $('#addTree').click(); assert.equal($('#regErrs').hidden, false); assert.equal($$('#regErrs li').length, 2);
   const yr = String(new Date().getFullYear() - 3);
   for (let i = 0; i < 4; i++) {
     $('[data-rtype="durian"]').click();
@@ -134,6 +134,9 @@ assert.equal(w3.carbonCredit.calculate().state, 'ok');
     $('#addTree').click();
   }
   assert.equal(R.data.trees.length, 4); assert.equal(R.data.trees[3].no, 'T-004');
+  $('[data-rtype="rubber"]').click(); $('#addTree').click(); assert.equal(R.data.trees.length, 5); assert.equal(R.data.trees[4].lat, null);
+  assert.match($('#regList').textContent, /tag only/); assert.match($('#toast').textContent, /without a position/);
+  $('[data-deltree="' + R.data.trees[4].id + '"]').click(); assert.equal(R.data.trees.length, 4); R.data.next = 5;
   assert.match($('#regMap').innerHTML, /<svg/);
   assert.match($('#regResult').textContent, /finished check/);
   $('#startCheck').click();

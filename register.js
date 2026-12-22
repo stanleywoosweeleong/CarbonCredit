@@ -54,7 +54,8 @@ const S = {
  addTree: {en:"Save this tree", zh:"保存这棵树", ms:"Simpan pokok ini"},
  regNeedType: {en:"Pick the tree type.", zh:"请选树种。", ms:"Pilih jenis pokok."},
  regNeedYear: {en:"Enter the year planted, between 1950 and this year.", zh:"请填种植年份，在 1950 年到今年之间。", ms:"Masukkan tahun ditanam, antara 1950 dan tahun ini."},
- regNeedGps: {en:"Save the GPS position first.", zh:"请先记录 GPS 位置。", ms:"Simpan kedudukan GPS dahulu."},
+ noGpsSaved: {en:"Saved without a position. Verra also accepts a durable number tag as the tree's ID [13], so make sure {no} is tagged. You can add the tree again with a position later.", zh:"已保存，但没有位置。Verra 也接受耐用的编号牌作为树的识别 [13]，请一定给 {no} 挂牌。以后也可以重新登记并加上位置。", ms:"Disimpan tanpa kedudukan. Verra juga menerima tag nombor tahan lama sebagai ID pokok [13], jadi pastikan {no} bertag. Anda boleh mendaftar semula pokok ini dengan kedudukan kemudian."},
+ noPos: {en:"no position, tag only", zh:"没有位置，只靠编号牌", ms:"tiada kedudukan, tag sahaja"},
  treeSaved: {en:"Saved {no}. Write {no} on the tree's tag.", zh:"已保存 {no}。请把 {no} 写在树牌上。", ms:"{no} disimpan. Tulis {no} pada tag pokok."},
  tooClose: {en:"{a} and {b} are closer together than the GPS error, so the map may mix them up. Make sure both have number tags.", zh:"{a} 和 {b} 的距离比 GPS 误差还小，地图上可能分不清。请两棵都挂上编号牌。", ms:"{a} dan {b} lebih rapat daripada ralat GPS, jadi peta mungkin mengelirukannya. Pastikan kedua-duanya ada tag nombor."},
  listTitle: {en:"Registered trees: {n}", zh:"已登记的树：{n} 棵", ms:"Pokok didaftar: {n}"},
@@ -136,7 +137,7 @@ try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw
 
 function valid(p) {
  return p && typeof p === 'object' && p.elig && typeof p.elig === 'object' && Array.isArray(p.trees) && Array.isArray(p.checks) && Number.isInteger(p.next)
-  && p.trees.every(t => t && typeof t.id === 'string' && typeof t.no === 'string' && typeof t.type === 'string' && Number.isFinite(t.year) && Number.isFinite(t.lat) && Number.isFinite(t.lon))
+  && p.trees.every(t => t && typeof t.id === 'string' && typeof t.no === 'string' && typeof t.type === 'string' && Number.isFinite(t.year) && (t.lat === null || (Number.isFinite(t.lat) && Number.isFinite(t.lon))))
   && p.checks.every(c => c && typeof c.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.date) && c.entries && typeof c.entries === 'object');
 }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(reg)); return true; } catch { api.toast(api.tx('saveFail')); return false; } }
@@ -182,22 +183,23 @@ function treeName(t) { const tt = window.CC.trees.find(x => x.id === t.type); re
 function renderList() {
  const tx = api.tx;
  $('#regCount').textContent = api.fill('listTitle', {n: reg.trees.length});
- $('#regList').innerHTML = reg.trees.length ? reg.trees.map(t => `<li><b class="tree-no">${api.esc(t.no)}</b><span>${api.esc(treeName(t))} · ${api.fill('plantedIn', {y: t.year})}<br><small>${t.lat.toFixed(6)}, ${t.lon.toFixed(6)} ± ${Math.round(t.acc || 0)} m</small></span><button type="button" class="delete" data-deltree="${t.id}" aria-label="${tx('del')} ${api.esc(t.no)}" title="${tx('del')}">×</button></li>`).join('') : `<li class="pending">${tx('listEmpty')}</li>`;
+ $('#regList').innerHTML = reg.trees.length ? reg.trees.map(t => `<li><b class="tree-no">${api.esc(t.no)}</b><span>${api.esc(treeName(t))} · ${api.fill('plantedIn', {y: t.year})}<br><small>${t.lat === null ? tx('noPos') : `${t.lat.toFixed(6)}, ${t.lon.toFixed(6)} ± ${Math.round(t.acc || 0)} m`}</small></span><button type="button" class="delete" data-deltree="${t.id}" aria-label="${tx('del')} ${api.esc(t.no)}" title="${tx('del')}">×</button></li>`).join('') : `<li class="pending">${tx('listEmpty')}</li>`;
  $('#regMap').innerHTML = mapSvg();
- $('#regMapWrap').hidden = !reg.trees.length;
+ $('#regMapWrap').hidden = !reg.trees.some(t => t.lat !== null);
 }
 function mapSvg() {
- if (!reg.trees.length) return '';
- const lat0 = reg.trees.reduce((s, t) => s + t.lat, 0) / reg.trees.length, lon0 = reg.trees.reduce((s, t) => s + t.lon, 0) / reg.trees.length;
+ const located = reg.trees.filter(t => t.lat !== null);
+ if (!located.length) return '';
+ const lat0 = located.reduce((s, t) => s + t.lat, 0) / located.length, lon0 = located.reduce((s, t) => s + t.lon, 0) / located.length;
  const k = Math.cos(lat0 * Math.PI / 180);
- const pts = reg.trees.map(t => ({t, x: (t.lon - lon0) * 111320 * k, y: -(t.lat - lat0) * 110540}));
+ const pts = located.map(t => ({t, x: (t.lon - lon0) * 111320 * k, y: -(t.lat - lat0) * 110540}));
  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
  let minX = Math.min(...xs) - 14, maxX = Math.max(...xs) + 14, minY = Math.min(...ys) - 14, maxY = Math.max(...ys) + 14;
  const span = Math.max(maxX - minX, maxY - minY, 40);
  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2; minX = cx - span / 2; minY = cy - span / 2;
  const W = 320, s = W / span, P = p => [((p.x - minX) * s).toFixed(1), ((p.y - minY) * s).toFixed(1)];
  const bar = [10, 20, 50, 100, 200, 500, 1000, 2000].find(v => v * s >= 50) || 2000;
- const labels = reg.trees.length <= 40;
+ const labels = located.length <= 40;
  return `<svg class="art reg-map" viewBox="0 0 ${W} ${W + 26}" role="img" aria-label="${api.esc(api.tx('mapTitle'))}"><rect width="${W}" height="${W}" rx="10" fill="#eef3e6"/>`
   + pts.map(p => { const [x, y] = P(p); return `<circle cx="${x}" cy="${y}" r="${(10 * s).toFixed(1)}" fill="#4f9a5822" stroke="#4f9a58" stroke-width="1.2" stroke-dasharray="3 3"/>`; }).join('')
   + pts.map(p => { const [x, y] = P(p); return `<circle cx="${x}" cy="${y}" r="5" fill="#1d4d2e"/>${labels ? `<text x="${x}" y="${(+y - 8).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#17252b">${api.esc(p.t.no)}</text>` : ''}`; }).join('')
@@ -290,26 +292,27 @@ function bind() {
  $('#gpsBtn').addEventListener('click', () => {
   if (!navigator.geolocation) { gpsState = 'error'; renderRegForm(); return; }
   gpsState = 'wait'; gpsWarn = ''; renderRegForm();
+  const dog = setTimeout(() => { if (gpsState === 'wait') { gpsState = 'error'; renderRegForm(); } }, 45000);
   navigator.geolocation.getCurrentPosition(p => {
+   clearTimeout(dog);
    draft.pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy || 0};
    gpsState = ''; gpsWarn = draft.pos.acc > 10 ? api.fill('gpsWeak', {acc: Math.round(draft.pos.acc)}) : ''; renderRegForm();
-  }, () => { gpsState = 'error'; renderRegForm(); }, {enableHighAccuracy: true, timeout: 30000, maximumAge: 0});
+  }, () => { clearTimeout(dog); gpsState = 'error'; renderRegForm(); }, {enableHighAccuracy: true, timeout: 30000, maximumAge: 0});
  });
  $('#addTree').addEventListener('click', () => {
   const y = api.parseNum(draft.year), thisYear = Number(today().slice(0, 4)), errs = [];
   if (!draft.type) errs.push(tx('regNeedType'));
   if (y == null || Number.isNaN(y) || !Number.isInteger(y) || y < 1950 || y > thisYear) errs.push(tx('regNeedYear'));
-  if (!draft.pos) errs.push(tx('regNeedGps'));
-  const out = $('#regErrs');
+   const out = $('#regErrs');
   if (errs.length) { out.innerHTML = errs.map(x => `<li>${x}</li>`).join(''); out.hidden = false; return; }
   out.hidden = true;
   const no = 'T-' + String(reg.next).padStart(3, '0');
-  const t = {id: 't' + Date.now().toString(36) + reg.next, no, type: draft.type, year: y, lat: draft.pos.lat, lon: draft.pos.lon, acc: draft.pos.acc, added: today()};
-  const near = reg.trees.find(o => distM(o, t) < Math.max(o.acc || 0, t.acc || 0));
+  const p = draft.pos, t = {id: 't' + Date.now().toString(36) + reg.next, no, type: draft.type, year: y, lat: p ? p.lat : null, lon: p ? p.lon : null, acc: p ? p.acc : null, added: today()};
+  const near = p ? reg.trees.find(o => o.lat !== null && distM(o, t) < Math.max(o.acc || 0, t.acc || 0)) : null;
   reg.trees.push(t); reg.next++;
   if (!persist()) { reg.trees.pop(); reg.next--; return; }
   draft = {type: draft.type, year: draft.year, pos: null}; gpsWarn = '';
-  api.toast(api.fill('treeSaved', {no}) + (near ? ' ' + api.fill('tooClose', {a: near.no, b: no}) : ''));
+  api.toast(p ? api.fill('treeSaved', {no}) + (near ? ' ' + api.fill('tooClose', {a: near.no, b: no}) : '') : api.fill('noGpsSaved', {no}));
   renderRegForm(); renderList(); renderCheck(); renderResult();
  });
  $('#regList').addEventListener('click', e => {
@@ -336,7 +339,7 @@ function bind() {
   const head = ['tree_no', 'species', 'year_planted', 'latitude', 'longitude', 'gps_accuracy_m'].concat(reg.checks.flatMap(c => [`${c.date}_status`, `${c.date}_girth_cm`, `${c.date}_height_m`]));
   const sci = t => (window.CC.trees.find(x => x.id === t.type) || {}).sci || t.type;
   const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-  const lines = reg.trees.map(t => [t.no, sci(t), t.year, t.lat.toFixed(6), t.lon.toFixed(6), Math.round(t.acc || 0)].concat(reg.checks.flatMap(c => { const e = c.entries[t.id] || {}; return [e.s || '', e.s === 'alive' ? (e.g || '') : '', e.s === 'alive' ? (e.h || '') : '']; })).map(q).join(','));
+  const lines = reg.trees.map(t => [t.no, sci(t), t.year, t.lat === null ? '' : t.lat.toFixed(6), t.lat === null ? '' : t.lon.toFixed(6), t.lat === null ? '' : Math.round(t.acc || 0)].concat(reg.checks.flatMap(c => { const e = c.entries[t.id] || {}; return [e.s || '', e.s === 'alive' ? (e.g || '') : '', e.s === 'alive' ? (e.h || '') : '']; })).map(q).join(','));
   download(`carbon-credit-register-${today()}.csv`, [head.join(',')].concat(lines).join('\n'), 'text/csv');
  });
  $('#regImport').addEventListener('change', async e => {
